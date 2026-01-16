@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"log"
+	"os"
 	"strings"
 	"sync"
 
@@ -102,7 +104,18 @@ func main() {
 		log.Fatalf("グラフのコンパイルに失敗: %v", err)
 	}
 
-	initialState := AgentState{Topic: "2026年の日本におけるWeb3の活用事例"}
+	reader := bufio.NewReader(os.Stdin)
+	fmt.Print("調査トピックを入力してください: ")
+	topicInput, err := reader.ReadString('\n')
+	if err != nil {
+		log.Fatalf("トピックの入力に失敗: %v", err)
+	}
+	topic := strings.TrimSpace(topicInput)
+	if topic == "" {
+		topic = "2026年の日本におけるWeb3の活用事例"
+	}
+
+	initialState := AgentState{Topic: topic}
 	result, err := app.Invoke(ctx, initialState)
 	if err != nil {
 		log.Fatalf("実行エラー: %v", err)
