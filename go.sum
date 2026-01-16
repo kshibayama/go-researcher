@@ -1,0 +1,4 @@
+github.com/smallnest/langgraphgo v0.8.4 h1:BPba8Qt6dONRVlsLkhBFywghUy3XO6+uAzpdJ/6toOo=
+github.com/smallnest/langgraphgo v0.8.4/go.mod h1:wJpzXF5DG+67aZg4QUNbDTHwWM/29y/fnofeeuZzfwA=
+github.com/tmc/langchaingo v0.1.14 h1:o1qWBPigAIuFvrG6cjTFo0cZPFEZ47ZqpOYMjM15yZc=
+github.com/tmc/langchaingo v0.1.14/go.mod h1:aKKYXYoqhIDEv7WKdpnnCLRaqXic69cX9MnDUk72378=
