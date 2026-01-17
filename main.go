@@ -3,8 +3,10 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"strings"
 	"sync"
@@ -23,6 +25,61 @@ type AgentState struct {
 	FinalReport string   `langgraph:"final_report"`
 }
 
+type tavilySearchRequest struct {
+	APIKey     string `json:"api_key"`
+	Query      string `json:"query"`
+	MaxResults int    `json:"max_results"`
+}
+
+type tavilySearchResponse struct {
+	Results []struct {
+		Title   string `json:"title"`
+		URL     string `json:"url"`
+		Content string `json:"content"`
+	} `json:"results"`
+}
+
+func searchTavily(ctx context.Context, apiKey, query string) (string, error) {
+	reqBody := tavilySearchRequest{
+		APIKey:     apiKey,
+		Query:      query,
+		MaxResults: 3,
+	}
+
+	bodyBytes, err := json.Marshal(reqBody)
+	if err != nil {
+		return "", err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.tavily.com/search", strings.NewReader(string(bodyBytes)))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("tavily search failed: status %d", resp.StatusCode)
+	}
+
+	var parsed tavilySearchResponse
+	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return "", err
+	}
+
+	var b strings.Builder
+	for _, r := range parsed.Results {
+		fmt.Fprintf(&b, "Title: %s\nURL: %s\nSummary: %s\n\n", r.Title, r.URL, r.Content)
+	}
+
+	return strings.TrimSpace(b.String()), nil
+}
+
 func main() {
 	ctx := context.Background()
 
@@ -30,6 +87,11 @@ func main() {
 	llm, err := openai.New()
 	if err != nil {
 		log.Fatalf("LLMの初期化に失敗: %v", err)
+	}
+
+	tavilyKey := strings.TrimSpace(os.Getenv("TAVILY_API_KEY"))
+	if tavilyKey == "" {
+		log.Fatal("TAVILY_API_KEY が設定されていません")
 	}
 
 	// 2. グラフの作成 (Generics を使用)
@@ -58,13 +120,17 @@ func main() {
 		var wg sync.WaitGroup
 		var mu sync.Mutex
 		results := make([]string, 0)
+		errCh := make(chan error, len(state.Queries))
 
 		for _, q := range state.Queries {
 			wg.Add(1)
 			go func(query string) {
 				defer wg.Done()
-				// シミュレーション: 本来はここで Tavily などの API を呼び出す
-				data := fmt.Sprintf("【%s】に関する最新の市場動向と技術解説のデータ...", query)
+				data, err := searchTavily(ctx, tavilyKey, query)
+				if err != nil {
+					errCh <- err
+					return
+				}
 				
 				mu.Lock()
 				results = append(results, data)
@@ -72,6 +138,11 @@ func main() {
 			}(q)
 		}
 		wg.Wait()
+		close(errCh)
+
+		if err := <-errCh; err != nil {
+			return AgentState{}, err
+		}
 		
 		state.SearchData = results
 		return state, nil

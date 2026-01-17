@@ -1,24 +1,24 @@
 # go-researcher
 
-Go-based research agent pipeline that uses LangGraph (smallnest/langgraphgo) plus LangChainGo's OpenAI client to generate search queries, simulate parallel research, and synthesize a final report.
+Go-based research agent pipeline that uses LangGraph (smallnest/langgraphgo), LangChainGo's OpenAI client, and Tavily Search to generate search queries, retrieve sources, and synthesize a final report.
 
 ## What it does
 
 - Prompts for a research topic.
 - Generates three search queries with the LLM.
-- Runs simulated parallel "research" for each query.
+- Runs parallel Tavily searches for each query.
 - Summarizes the combined results into a final report.
-
-Note: The search step is currently mocked; it does not call a real search API.
 
 ## Requirements
 
 - Go (see `go.mod` for the required version).
 - An OpenAI API key.
+- A Tavily API key.
 
 ## Environment variables
 
 - `OPENAI_API_KEY` (required): API key used by the OpenAI client.
+- `TAVILY_API_KEY` (required): API key used to call Tavily Search.
 
 ## How to run
 
